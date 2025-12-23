@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Music Analyzer - BPM & Key Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .info-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .info-card h3 {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .info-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .scale-notes {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .scale-notes h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .notes-display {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .note-badge {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .note-badge.root {
+            background: #667eea;
+            color: white;
+        }
+
+        .positions-section {
+            margin-top: 30px;
+        }
+
+        .positions-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .position-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .position-tab {
+            padding: 12px 25px;
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .position-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .fretboard {
+            background: #8b4513;
+            padding: 30px;
+            border-radius: 15px;
+            overflow-x: auto;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+        }
+
+        .fretboard-inner {
+            min-width: 800px;
+        }
+
+        .string {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .string-name {
+            width: 40px;
+            font-weight: bold;
+            color: white;
+            font-size: 18px;
+        }
+
+        .frets {
+            display: flex;
+            flex: 1;
+            position: relative;
+        }
+
+        .string-line {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #d4d4d4;
+            z-index: 0;
+        }
+
+        .fret {
+            flex: 1;
+            height: 60px;
+            border-right: 3px solid #666;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fret:first-child {
+            border-left: 5px solid #333;
+        }
+
+        .note-dot {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #4CAF50;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            z-index: 1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .note-dot:hover {
+            transform: scale(1.2);
+        }
+
+        .note-dot.root {
+            background: #ff5722;
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+        }
+
+        .fret-numbers {
+            display: flex;
+            margin-left: 40px;
+            margin-bottom: 10px;
+        }
+
+        .fret-number {
+            flex: 1;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎸 YouTube Music Analyzer</h1>
+        <p class="subtitle">YouTubeのURLを入力してBPM・キー・ペンタトニックスケールを自動検出</p>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input type="text" id="youtubeUrl" placeholder="YouTubeのURLを入力してください (例: https://www.youtube.com/watch?v=...)" />
+                <button id="analyzeBtn" onclick="analyzeMusic()">分析開始</button>
+            </div>
+            <p style="color: #666; font-size: 14px; margin-top: 10px;">
+                💡 ヒント: YouTube動画のURLをコピー&ペーストしてください
+            </p>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>音楽を分析中です。少々お待ちください...</p>
+            <p style="font-size: 14px; color: #666; margin-top: 10px;">
+                (音声のダウンロードと解析には1〜2分程度かかる場合があります)
+            </p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <div class="info-cards">
+                <div class="info-card">
+                    <h3>BPM (テンポ)</h3>
+                    <div class="value" id="bpmValue">-</div>
+                </div>
+                <div class="info-card">
+                    <h3>キー</h3>
+                    <div class="value" id="keyValue">-</div>
+                </div>
+                <div class="info-card">
+                    <h3>モード</h3>
+                    <div class="value" id="modeValue">-</div>
+                </div>
+            </div>
+
+            <div class="scale-notes">
+                <h3>🎵 ペンタトニックスケールの構成音</h3>
+                <div class="notes-display" id="notesDisplay"></div>
+            </div>
+
+            <div class="positions-section">
+                <h2>🎸 ギター指板 - ペンタトニックポジション</h2>
+                <div class="position-tabs" id="positionTabs"></div>
+                <div class="fretboard" id="fretboard"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentData = null;
+        let currentPosition = 0;
+
+        async function analyzeMusic() {
+            const url = document.getElementById('youtubeUrl').value.trim();
+            
+            if (!url) {
+                showError('YouTubeのURLを入力してください');
+                return;
+            }
+
+            if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+                showError('有効なYouTubeのURLを入力してください');
+                return;
+            }
+
+            // UI更新
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                currentData = data;
+                displayResults(data);
+
+            } catch (error) {
+                showError('エラーが発生しました: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            // BPMとキー情報を表示
+            document.getElementById('bpmValue').textContent = data.bpm;
+            document.getElementById('keyValue').textContent = data.key.note;
+            document.getElementById('modeValue').textContent = data.key.mode === 'major' ? 'Major' : 'Minor';
+
+            // ペンタトニックスケールの音を表示
+            const notesDisplay = document.getElementById('notesDisplay');
+            notesDisplay.innerHTML = '';
+            data.pentatonic_notes.forEach((note, index) => {
+                const badge = document.createElement('div');
+                badge.className = 'note-badge' + (index === 0 ? ' root' : '');
+                badge.textContent = note;
+                if (index === 0) {
+                    badge.title = 'ルート音';
+                }
+                notesDisplay.appendChild(badge);
+            });
+
+            // ポジションタブを作成
+            const positionTabs = document.getElementById('positionTabs');
+            positionTabs.innerHTML = '';
+            data.pentatonic_positions.forEach((pos, index) => {
+                const tab = document.createElement('div');
+                tab.className = 'position-tab' + (index === 0 ? ' active' : '');
+                tab.textContent = `ポジション ${pos.position_number}`;
+                tab.onclick = () => showPosition(index);
+                positionTabs.appendChild(tab);
+            });
+
+            // 最初のポジションを表示
+            showPosition(0);
+
+            // 結果を表示
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function showPosition(index) {
+            currentPosition = index;
+            const position = currentData.pentatonic_positions[index];
+
+            // タブの更新
+            document.querySelectorAll('.position-tab').forEach((tab, i) => {
+                tab.classList.toggle('active', i === index);
+            });
+
+            // 指板の描画
+            const fretboard = document.getElementById('fretboard');
+            const minFret = Math.max(0, position.start_fret - 2);
+            const maxFret = Math.min(12, position.start_fret + 4);
+            const fretCount = maxFret - minFret + 1;
+
+            let html = '<div class="fretboard-inner">';
+            
+            // フレット番号
+            html += '<div class="fret-numbers">';
+            for (let fret = minFret; fret <= maxFret; fret++) {
+                html += `<div class="fret-number">${fret}</div>`;
+            }
+            html += '</div>';
+
+            // 各弦を描画
+            position.strings.forEach(string => {
+                html += `<div class="string">`;
+                html += `<div class="string-name">${string.string_name}</div>`;
+                html += `<div class="frets">`;
+                html += `<div class="string-line"></div>`;
+
+                for (let fret = minFret; fret <= maxFret; fret++) {
+                    const note = string.notes.find(n => n.fret === fret);
+                    html += `<div class="fret">`;
+                    if (note) {
+                        html += `<div class="note-dot${note.is_root ? ' root' : ''}" title="${note.note}${note.is_root ? ' (Root)' : ''}">${note.note}</div>`;
+                    }
+                    html += `</div>`;
+                }
+
+                html += `</div></div>`;
+            });
+
+            html += '</div>';
+            fretboard.innerHTML = html;
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Enterキーで分析開始
+        document.getElementById('youtubeUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeMusic();
+            }
+        });
+    </script>
+</body>
+</html>

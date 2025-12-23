@@ -1,0 +1,11 @@
+venv/
+dist/
+build/
+*.spec
+__pycache__/
+.DS_Store
+*.pyc
+*.pyo
+*.pyd
+.env
+.ipynb_checkpoints/
