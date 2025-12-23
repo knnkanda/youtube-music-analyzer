@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,7 +25,7 @@
             background: white;
             border-radius: 20px;
             padding: 40px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         }
 
         h1 {
@@ -108,8 +109,13 @@
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
 
         .results {
@@ -129,7 +135,7 @@
             padding: 25px;
             border-radius: 15px;
             text-align: center;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
         }
 
         .info-card h3 {
@@ -217,7 +223,7 @@
             padding: 30px;
             border-radius: 15px;
             overflow-x: auto;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
         }
 
         .fretboard-inner {
@@ -280,7 +286,7 @@
             font-weight: bold;
             font-size: 14px;
             z-index: 1;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
             cursor: pointer;
             transition: transform 0.2s;
         }
@@ -338,6 +344,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <h1>🎸 YouTube Music Analyzer</h1>
@@ -345,7 +352,8 @@
 
         <div class="input-section">
             <div class="input-group">
-                <input type="text" id="youtubeUrl" placeholder="YouTubeのURLを入力してください (例: https://www.youtube.com/watch?v=...)" />
+                <input type="text" id="youtubeUrl"
+                    placeholder="YouTubeのURLを入力してください (例: https://www.youtube.com/watch?v=...)" />
                 <button id="analyzeBtn" onclick="analyzeMusic()">分析開始</button>
             </div>
             <p style="color: #666; font-size: 14px; margin-top: 10px;">
@@ -379,6 +387,12 @@
                 </div>
             </div>
 
+            <div style="text-align: right; margin-bottom: 20px;">
+                <button onclick="downloadJson()" style="background: #333; font-size: 14px; padding: 10px 20px;">
+                    📊 分析結果をJSONで保存
+                </button>
+            </div>
+
             <div class="scale-notes">
                 <h3>🎵 ペンタトニックスケールの構成音</h3>
                 <div class="notes-display" id="notesDisplay"></div>
@@ -398,7 +412,7 @@
 
         async function analyzeMusic() {
             const url = document.getElementById('youtubeUrl').value.trim();
-            
+
             if (!url) {
                 showError('YouTubeのURLを入力してください');
                 return;
@@ -494,7 +508,7 @@
             const fretCount = maxFret - minFret + 1;
 
             let html = '<div class="fretboard-inner">';
-            
+
             // フレット番号
             html += '<div class="fret-numbers">';
             for (let fret = minFret; fret <= maxFret; fret++) {
@@ -525,6 +539,20 @@
             fretboard.innerHTML = html;
         }
 
+        function downloadJson() {
+            if (!currentData) return;
+
+            const dataStr = JSON.stringify(currentData, null, 4);
+            const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+
+            const exportFileDefaultName = 'analysis_results.json';
+
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
         function showError(message) {
             const errorDiv = document.getElementById('error');
             errorDiv.textContent = message;
@@ -535,11 +563,12 @@
         }
 
         // Enterキーで分析開始
-        document.getElementById('youtubeUrl').addEventListener('keypress', function(e) {
+        document.getElementById('youtubeUrl').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') {
                 analyzeMusic();
             }
         });
     </script>
 </body>
+
 </html>
